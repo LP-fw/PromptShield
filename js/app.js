@@ -54,7 +54,7 @@ const Intro = {
                         </p>
                         <p>
                             Questo approccio garantisce prestazioni elevate anche con dataset 
-                            complessi
+                            complessi, fino a 1 milione di punti con il decimation plugin attivo.
                         </p>
                     </div>
                 </div>
@@ -167,7 +167,7 @@ const Approfondimento = {
                 <span class="badge-categoria">Approfondimento tecnico</span>
                 <h1>Chart.js in dettaglio</h1>
                 <p class="hero-subtitle">
-                    Dalla configurazione avanzata all'integrazione con Vue.js, con esempi di casi d'uso e confronto con le alternative. Tutto quello che serve per usare Chart.js in un progetto reale!
+                    Dalla configurazione avanzata all'integrazione con Vue.js, con esempi di casi d'uso reali e confronto con le alternative. Tutto quello che serve per usare Chart.js in un progetto reale!
                 </p>
             </div>
 
@@ -317,8 +317,9 @@ const Approfondimento = {
                     </div>
                 </div>
             </div>
+
             <div class="content-card">
-                <h2>Casi d'uso</h2>
+                <h2>Casi d'uso reali</h2>
                 <div class="row g-3 mt-1">
                     <div class="col-12 col-md-6">
                         <div class="news-item">
@@ -726,7 +727,9 @@ const Crud = {
                                     </span>
                                 </td>
                                 <td>{{ v.anno_scoperta }}</td>
-                                <td>{{ v.descrizione || 'Nessuna descrizione.' }}</td>
+                                <td>{{ v.descrizione || 'Nessuna descrizione.' }}
+                                
+                                </td>
                                 <td>
                                     <div class="azioni">
                                         <button class="btn-modifica" 
