@@ -1,5 +1,64 @@
 const { createApp } = Vue
 
+const STORAGE_KEY = 'vulnerabilita'
+
+const CHART_COLORS = {
+    text: '#9aa4b2',
+    grid: '#21262d',
+    tooltipBg: '#161b22',
+    tooltipBorder: '#30363d',
+    tooltipTitle: '#e6edf3'
+}
+
+function tooltipBase() {
+    return {
+        backgroundColor: CHART_COLORS.tooltipBg,
+        borderColor: CHART_COLORS.tooltipBorder,
+        borderWidth: 1,
+        titleColor: CHART_COLORS.tooltipTitle,
+        bodyColor: CHART_COLORS.text
+    }
+}
+
+function scaleBase() {
+    return {
+        x: { ticks: { color: CHART_COLORS.text }, grid: { color: CHART_COLORS.grid } },
+        y: { ticks: { color: CHART_COLORS.text, stepSize: 1 }, grid: { color: CHART_COLORS.grid }, beginAtZero: true }
+    }
+}
+
+function formVuoto(id = null) {
+    return {
+        id,
+        nome: '',
+        codice_owasp: '',
+        categoria: '',
+        severita: 'Critica',
+        anno_scoperta: new Date().getFullYear(),
+        descrizione: ''
+    }
+}
+
+async function caricaVulnerabilita(forzaReset = false) {
+    if (!forzaReset) {
+        const saved = localStorage.getItem(STORAGE_KEY)
+        if (saved) {
+            try {
+                return JSON.parse(saved)
+            } catch (e) {
+                localStorage.removeItem(STORAGE_KEY)
+            }
+        }
+    }
+    const response = await fetch('data/vulnerabilities.json')
+    if (!response.ok) throw new Error('Errore nel caricamento di vulnerabilities.json')
+    const data = await response.json()
+    return data.map((v, i) => ({
+        ...v,
+        id: v.id || 'native-' + i
+    }))
+}
+
 // home
 const Intro = {
     template: `
@@ -13,10 +72,10 @@ const Intro = {
                         interattivi nel browser. 
                     </p>
                     <p>
-                        Nata nel 2013, ottima per la visualizzazione dati sul web perchè semplice da 
+                        Nata nel 2013, ottima per la visualizzazione dati sul web perché semplice da 
                         usare, potente e completamente personalizzabile.
                     </p>
-                    <p class="hero-subtitle">
+                    <p>
                         Chi conosce matplotlib in Python troverà la stessa logica: 
                         si dichiara il tipo di grafico, si passano i dati e si 
                         configurano le opzioni. 
@@ -159,7 +218,7 @@ new Chart(canvas, {
     `
 }
 
-// appofondimento
+// approfondimento
 const Approfondimento = {
     template: `
         <div class="vista-approfondimento">
@@ -224,9 +283,9 @@ const Approfondimento = {
                             </tr>
                             <tr>
                                 <td>Adatto ai principianti</td>
-                                <td class="col-highlight">Si</td>
+                                <td class="col-highlight">Sì</td>
                                 <td>No</td>
-                                <td>Si</td>
+                                <td>Sì</td>
                             </tr>
                         </tbody>
                     </table>
@@ -452,20 +511,13 @@ const Dashboard = {
         </div>
     `,
     async mounted() {
-        const saved = localStorage.getItem('vulnerabilita')
-        if (saved) {
-            this.vulnerabilita = JSON.parse(saved)
-        } else {
-            const response = await fetch('data/vulnerabilities.json')
-            const data = await response.json()
-            this.vulnerabilita = data.map((v, i) => ({
-                ...v,
-                id: v.id || 'native-' + i
-            }))
-        }
+        this.vulnerabilita = await caricaVulnerabilita()
         this.$nextTick(() => {
             this.creaGrafici()
         })
+    },
+    beforeUnmount() {
+        Object.values(this.grafici).forEach(g => g && g.destroy())
     },
     methods: {
         creaGrafici() {
@@ -504,18 +556,9 @@ const Dashboard = {
                     responsive: true,
                     plugins: {
                         legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#161b22',
-                            borderColor: '#30363d',
-                            borderWidth: 1,
-                            titleColor: '#e6edf3',
-                            bodyColor: '#7d8590'
-                        }
+                        tooltip: tooltipBase()
                     },
-                    scales: {
-                        x: { ticks: { color: '#7d8590' }, grid: { color: '#21262d' } },
-                        y: { ticks: { color: '#7d8590', stepSize: 1 }, grid: { color: '#21262d' }, beginAtZero: true }
-                    }
+                    scales: scaleBase()
                 }
             })
         },
@@ -555,15 +598,9 @@ const Dashboard = {
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { color: '#7d8590', padding: 16, font: { size: 12 } }
+                            labels: { color: CHART_COLORS.text, padding: 16, font: { size: 12 } }
                         },
-                        tooltip: {
-                            backgroundColor: '#161b22',
-                            borderColor: '#30363d',
-                            borderWidth: 1,
-                            titleColor: '#e6edf3',
-                            bodyColor: '#7d8590'
-                        }
+                        tooltip: tooltipBase()
                     }
                 }
             })
@@ -580,7 +617,7 @@ const Dashboard = {
                 }
             })
 
-            const anniOrdinati = Object.keys(conteggio).sort()
+            const anniOrdinati = Object.keys(conteggio).sort((a, b) => Number(a) - Number(b))
             this.grafici.anni = new Chart(canvas, {
                 type: 'line',
                 data: {
@@ -601,18 +638,9 @@ const Dashboard = {
                     responsive: true,
                     plugins: {
                         legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#161b22',
-                            borderColor: '#30363d',
-                            borderWidth: 1,
-                            titleColor: '#e6edf3',
-                            bodyColor: '#7d8590'
-                        }
+                        tooltip: tooltipBase()
                     },
-                    scales: {
-                        x: { ticks: { color: '#7d8590' }, grid: { color: '#21262d' } },
-                        y: { ticks: { color: '#7d8590', stepSize: 1 }, grid: { color: '#21262d' }, beginAtZero: true }
-                    }
+                    scales: scaleBase()
                 }
             })
         }
@@ -626,15 +654,7 @@ const Crud = {
             vulnerabilita: [],
             mostraForm: false,
             formModifica: false,
-            form: {
-                id: null,
-                nome: '',
-                codice_owasp: '',
-                categoria: '',
-                severita: 'Critica',
-                anno_scoperta: 2024,
-                descrizione: ''
-            }
+            form: formVuoto()
         }
     },
     template: `
@@ -678,9 +698,9 @@ const Crud = {
                     <div class="col-12 col-md-6">
                         <label for="severita" class="form-label">Severità</label>
                         <select id="severita" v-model="form.severita" class="form-input">
-                            <option>Critica</option>
-                            <option>Alta</option>
-                            <option>Media</option>
+                            <option value="Critica">Critica</option>
+                            <option value="Alta">Alta</option>
+                            <option value="Media">Media</option>
                         </select>
                     </div>
                     <div class="col-12 col-md-6">
@@ -727,9 +747,7 @@ const Crud = {
                                     </span>
                                 </td>
                                 <td>{{ v.anno_scoperta }}</td>
-                                <td>{{ v.descrizione || 'Nessuna descrizione.' }}
-                                
-                                </td>
+                                <td>{{ v.descrizione || 'Nessuna descrizione.' }}</td>
                                 <td>
                                     <div class="azioni">
                                         <button class="btn-modifica" 
@@ -755,46 +773,28 @@ const Crud = {
         vulnerabilita: {
             deep: true,
             handler(nuoviDati) {
-                localStorage.setItem('vulnerabilita', JSON.stringify(nuoviDati))
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(nuoviDati))
             }
         }
     },
     async mounted() {
-        const saved = localStorage.getItem('vulnerabilita')
-        if (saved) {
-            this.vulnerabilita = JSON.parse(saved)
-        } else {
-            const response = await fetch('data/vulnerabilities.json')
-            const data = await response.json()
-            this.vulnerabilita = data.map((v, i) => ({
-                ...v,
-                id: v.id || 'native-' + i
-            }))
-        }
+        this.vulnerabilita = await caricaVulnerabilita()
     },
     methods: {
         apriFormNuovo() {
             this.formModifica = false
-            this.form = {
-                id: Date.now(),
-                nome: '',
-                codice_owasp: '',
-                categoria: '',
-                severita: 'Critica',
-                anno_scoperta: 2024,
-                descrizione: ''
-            }
+            this.form = formVuoto(Date.now())
             this.mostraForm = true
         },
         salva() {
-            if (!this.form.nome.trim() || !this.form.codice_owasp.trim()) {
-                alert('Inserisci almeno il Nome e il Codice OWASP.')
+            if (!this.form.nome.trim() || !this.form.codice_owasp.trim() || !this.form.categoria.trim()) {
+                alert('Inserisci almeno Nome, Codice OWASP e Categoria.')
                 return
             }
             if (this.formModifica) {
                 const index = this.vulnerabilita.findIndex(v => String(v.id) === String(this.form.id))
                 if (index !== -1) {
-                    this.vulnerabilita[index] = { ...this.form }
+                    this.vulnerabilita.splice(index, 1, { ...this.form })
                 }
             } else {
                 this.vulnerabilita.push({ ...this.form })
@@ -816,13 +816,8 @@ const Crud = {
         },
         async resetDati() {
             if (confirm('Ripristinare i dati originali? Tutte le modifiche andranno perse.')) {
-                localStorage.removeItem('vulnerabilita')
-                const response = await fetch('data/vulnerabilities.json')
-                const data = await response.json()
-                this.vulnerabilita = data.map((v, i) => ({
-                    ...v,
-                    id: v.id || 'native-' + i
-                }))
+                localStorage.removeItem(STORAGE_KEY)
+                this.vulnerabilita = await caricaVulnerabilita(true)
             }
         },
         annulla() {
@@ -833,10 +828,10 @@ const Crud = {
 
 // vuerouter
 const routes = [
-    { path: '/',                component: Intro },
+    { path: '/', component: Intro },
     { path: '/approfondimento', component: Approfondimento },
-    { path: '/dashboard',       component: Dashboard },
-    { path: '/crud',            component: Crud }
+    { path: '/dashboard', component: Dashboard },
+    { path: '/crud', component: Crud }
 ]
 
 const router = VueRouter.createRouter({
